@@ -11,7 +11,7 @@ Build from [PRD.md](PRD.md) and [DESIGN.md](DESIGN.md). If they are unclear or d
 - Never put secrets in code, commits, chat or browser code.
 
 ## API keys and endpoints
-- API keys are private: server-side only (Supabase secrets, Vercel env vars). No `NEXT_PUBLIC_` prefix on anything secret. The only key the browser may hold is the Supabase anon key, and only because RLS protects the data.
+- API keys are private: server-side only (Supabase secrets, Vercel env vars). No `NEXT_PUBLIC_` prefix on anything secret. The only key the browser may hold is the Supabase publishable key (formerly "anon"), and only because RLS protects the data.
 - The browser never calls Claude or any third-party API directly. It calls our Edge Functions, which call the API.
 - Every Edge Function checks the user's login (JWT) first and rejects anonymous calls. The one exception is the shared-collection function, which accepts only a valid share token.
 - `.env` files stay in `.gitignore`. If a key is ever exposed, tell me so I can rotate it.
