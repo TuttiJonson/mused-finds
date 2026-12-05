@@ -183,3 +183,4 @@ Ideas that are not in v1. Add new ideas here before building anything.
 - Price-drop alerts.
 - Native mobile app.
 - Following other users or browsing public collections.
+- Custom categories: when none of the five fits, a user can add their own category. Needs a PRD change (categories are fixed at five), a database change (the `finds.category` check constraint and a per-user categories table with RLS), and AI category validation updated.
