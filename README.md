@@ -1,0 +1,38 @@
+# Mused Finds
+
+A Pinterest-style web app for saving products from any website, organized by AI into categories and collections. See [PROPOSAL.md](PROPOSAL.md), [PRD.md](PRD.md) and [DESIGN.md](DESIGN.md).
+
+## Tests
+
+Run after every code change. Mark each one Pass or Fail.
+
+Last run: not run yet · Commit tested: none yet
+
+- [ ] Logged out: opening `/boards` sends you to the sign-in page.
+- [ ] New account: the board is empty and offers to add a product.
+- [ ] Real product link: the correct image, name and price appear.
+- [ ] Bad link: an error message appears and nothing is saved.
+- [ ] Page can't be read: you can add the photo, name and price by hand.
+- [ ] AI categories: at least 8 of 10 test products land in the right category.
+- [ ] AI search: "brown vintage boots" finds the boots you saved.
+- [ ] AI down: the product still saves, as Uncategorized.
+- [ ] Same link twice: the existing product opens, no copy is made.
+- [ ] Move a product to another collection, and remove one after confirming.
+- [ ] Sign out and back in, and open on a second device: everything is still there.
+- [ ] Forgot password: the email arrives and the new password works.
+- [ ] Privacy: one user can't see or change another user's products.
+- [ ] Sharing: a shared collection opens without login, and stops working when turned off.
+
+## User test
+
+The founder of MUSED 852 tests the live app. Each change made from her feedback is linked to the commit that made it.
+
+- Date: _not done yet_
+- Tester: _founder of MUSED 852_
+- Live app: _link to be added after deploy_
+
+| What she said or did | Change made | Commit |
+|---|---|---|
+| _Add feedback here_ | _What changed_ | _link to commit_ |
+
+At least one row must be filled in and linked to a real commit for T15 to pass.
