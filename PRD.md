@@ -173,3 +173,13 @@ Sharing (FR-30 to FR-32, T14) is in scope for v1 but is the first item to move t
 - Q3. Does the founder want her exact brand fonts and the original logo files swapped in (see [DESIGN.md](DESIGN.md))?
 - Q4. How will this later connect to the Mused site (shared login, link-out, or embedded view)?
 - Q5. Claude usage cost per find and per search: what monthly cap is acceptable?
+
+## 14. Later list
+
+Ideas that are not in v1. Add new ideas here before building anything.
+
+- Embedding or linking Mused Finds inside the Mused website (phase 2).
+- Browser extension or bookmarklet for saving a product from the page itself.
+- Price-drop alerts.
+- Native mobile app.
+- Following other users or browsing public collections.
