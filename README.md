@@ -11,6 +11,8 @@ Last run: not run yet · Commit tested: none yet
 - [ ] Logged out: opening `/boards` sends you to the sign-in page.
 - [ ] New account: the board is empty and offers to add a product.
 - [ ] Real product link: the correct image, name and price appear.
+- [ ] Paste a product link and the app gets the name, price and photo from the website by itself. I never have to take or upload the photo. (Failing: automatic reading isn't built yet. Pasting a link currently only opens a form to fill in by hand.)
+- [ ] Save a link: pasting a product link and saving works. Fixed: the `extract-product` function wasn't deployed, and signed-in users had no table permissions. Commits: add `extract-product` function, add `0002_grants.sql`, log the real save error (_commits pending_).
 - [ ] Bad link: an error message appears and nothing is saved.
 - [ ] Page can't be read: you can add the photo, name and price by hand.
 - [ ] AI categories: at least 8 of 10 test products land in the right category.
@@ -38,3 +40,4 @@ The founder of MUSED 852 tests the live app. Each change made from her feedback 
 At least one row must be filled in and linked to a real commit for T15 to pass.
 
 ## Required Question
+

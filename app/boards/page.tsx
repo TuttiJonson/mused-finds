@@ -1,33 +1,29 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "./actions";
+import BoardApp from "./board-app";
 import SessionGuard from "./session-guard";
 
 export const metadata = { title: "My Finds · Mused Finds" };
 
-// Placeholder board: proves sign-in works. The real board is the next piece.
 export default async function BoardsPage() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/sign-in");
 
+  const userId = data.claims.sub;
   const { data: profile } = await supabase
     .from("profiles")
     .select("name")
-    .eq("id", data.claims.sub)
+    .eq("id", userId)
     .maybeSingle();
 
+  const email = typeof data.claims.email === "string" ? data.claims.email : "";
+  const name = profile?.name || email.split("@")[0] || "You";
+
   return (
-    <main style={{ padding: "48px 40px", maxWidth: 720 }}>
+    <>
       <SessionGuard />
-      <h1 className="heading">All finds</h1>
-      <div className="divider" />
-      <p className="subline">
-        Signed in{profile?.name ? ` as ${profile.name}` : ""}. The board comes next.
-      </p>
-      <form action={signOut} style={{ marginTop: 32 }}>
-        <button type="submit" className="btn btn-secondary">Sign out</button>
-      </form>
-    </main>
+      <BoardApp userId={userId} name={name} />
+    </>
   );
 }
