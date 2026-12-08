@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/source";
-import { CATEGORIES, type Category, type Collection, type Find } from "@/lib/types";
+import { CATEGORIES, MAX_SUBCATEGORY_NAME, type Category, type Collection, type Find, type Subcategory } from "@/lib/types";
 import { CloseIcon } from "./icons";
 import styles from "./board.module.css";
 
@@ -10,9 +10,13 @@ type Props = {
   find: Find;
   imageUrl: string | undefined;
   collections: Collection[];
+  /** Subcategories of this find's category only. */
+  subcategories: Subcategory[];
   memberOf: string[];
   onClose: () => void;
   onCategory: (category: Category) => Promise<void>;
+  onSubcategory: (subcategoryId: string | null) => Promise<void>;
+  onAddSubcategory: (name: string) => Promise<void>;
   onToggleCollection: (collectionId: string, on: boolean) => Promise<void>;
   onRemove: () => Promise<void>;
 };
@@ -21,13 +25,17 @@ export default function DetailPanel({
   find,
   imageUrl,
   collections,
+  subcategories,
   memberOf,
   onClose,
   onCategory,
+  onSubcategory,
+  onAddSubcategory,
   onToggleCollection,
   onRemove,
 }: Props) {
   const [confirming, setConfirming] = useState(false);
+  const [newSub, setNewSub] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -108,6 +116,62 @@ export default function DetailPanel({
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
+
+        {find.category !== "Uncategorized" && (
+          <>
+            <div className={styles.sectionLabel}>Subcategory</div>
+            {subcategories.length > 0 && (
+              <select
+                className={styles.select}
+                value={find.subcategory_id ?? ""}
+                disabled={busy}
+                aria-label="Subcategory"
+                onChange={(e) => run(() => onSubcategory(e.target.value || null))}
+              >
+                <option value="">None</option>
+                {subcategories.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+            )}
+            {newSub === null ? (
+              <button
+                type="button"
+                className={styles.textBtn}
+                style={{ marginTop: subcategories.length > 0 ? 10 : 0 }}
+                onClick={() => setNewSub("")}
+              >
+                New subcategory in {find.category}
+              </button>
+            ) : (
+              <form
+                className={styles.newCollectionForm}
+                style={{ marginTop: subcategories.length > 0 ? 10 : 0 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = newSub.trim();
+                  if (!name) return;
+                  run(async () => {
+                    await onAddSubcategory(name);
+                    setNewSub(null);
+                  });
+                }}
+              >
+                <input
+                  className={styles.input}
+                  value={newSub}
+                  onChange={(e) => setNewSub(e.target.value)}
+                  placeholder="Name"
+                  aria-label={`New ${find.category} subcategory name`}
+                  maxLength={MAX_SUBCATEGORY_NAME}
+                  autoFocus
+                />
+                <button type="submit" className="btn btn-primary" style={{ height: 48, padding: "0 20px" }} disabled={busy}>Add</button>
+                <button type="button" className="btn btn-secondary" style={{ height: 48, padding: "0 20px" }} onClick={() => setNewSub(null)}>Cancel</button>
+              </form>
+            )}
+          </>
+        )}
 
         <div className={styles.sectionLabel}>Move to collection</div>
         {collections.length === 0 ? (

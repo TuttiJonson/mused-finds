@@ -47,6 +47,7 @@
   cursor: pointer;
 }
 .navBtn:hover { background: rgba(251, 245, 227, 0.1); }
+.navBtnNested { padding-left: 30px; min-height: 36px; font-size: 14px; }
 .navBtnActive { background: var(--cream); color: var(--wine); }
 .navBtnActive:hover { background: var(--cream); }
 .navCount { font-size: 13px; opacity: 0.8; }
