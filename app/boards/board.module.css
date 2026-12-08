@@ -181,6 +181,38 @@
 .pasteBar:focus-within { outline: 2px solid var(--wine); outline-offset: 2px; }
 .pasteBar .btn { height: 44px; padding: 0 22px; }
 
+/* ---------- AI ask bar ---------- */
+.bars { display: flex; flex-wrap: wrap; gap: 14px 16px; margin-bottom: 30px; }
+.bars .pasteBar { flex: 1 1 340px; margin-bottom: 0; }
+.askBar { background: var(--surface); border-color: var(--surface); }
+
+/* ---------- AI search results ---------- */
+.cardBest .photo { outline: 2px solid var(--wine); outline-offset: 2px; }
+.bestBadge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--wine);
+  color: var(--cream);
+  font-family: var(--font-oswald), Impact, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.matchTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.matchTag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--wine);
+  font-size: 12px;
+  font-weight: 500;
+}
+.noMatch { max-width: 560px; padding: 24px 0; }
+
 /* ---------- grid + cards ---------- */
 .grid { columns: 4 220px; column-gap: 20px; }
 .card {
@@ -423,6 +455,7 @@
   .topRow { margin-bottom: 16px; }
   .sourceChips { display: none; }
   .viewChips { display: flex; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 18px; padding: 0 16px; }
+  .bars { margin-bottom: 18px; gap: 12px; }
   .pasteBar { margin-bottom: 18px; height: 52px; padding-left: 14px; }
   .pasteBar .btn { padding: 0 16px; font-size: 12px; }
   .grid { columns: 2 140px; column-gap: 12px; }

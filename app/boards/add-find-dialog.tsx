@@ -421,6 +421,11 @@ export default function AddFindDialog({
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
+              {category === "Uncategorized" && (
+                <p className={styles.facts} style={{ margin: "6px 0 0" }}>
+                  Leave this and we&apos;ll suggest a category and tags after you save.
+                </p>
+              )}
             </div>
 
             {collections.length > 0 && (

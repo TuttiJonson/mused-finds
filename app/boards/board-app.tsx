@@ -14,10 +14,12 @@ import {
 import { signOut } from "./actions";
 import AddFindDialog from "./add-find-dialog";
 import DetailPanel from "./detail-panel";
-import { AlertIcon, CheckIcon, CloseIcon, GridIcon, LinkIcon, PlusIcon, UserIcon } from "./icons";
+import { AlertIcon, CheckIcon, CloseIcon, GridIcon, LinkIcon, PlusIcon, SparkleIcon, UserIcon } from "./icons";
 import styles from "./board.module.css";
 
 type View = { type: "all" } | { type: "category"; value: Category } | { type: "collection"; id: string };
+
+type SearchState = { query: string; searched: number; results: { id: string; matched: string[] }[] };
 
 const SOURCE_CHIPS_SHOWN = 4;
 
@@ -40,6 +42,10 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
   const [pasteValue, setPasteValue] = useState("");
   const [pasteError, setPasteError] = useState("");
   const [notice, setNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(null);
+
+  const [askValue, setAskValue] = useState("");
+  const [search, setSearch] = useState<SearchState | null>(null);
+  const [searching, setSearching] = useState(false);
 
   const [newCollection, setNewCollection] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -109,24 +115,39 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [inView]);
 
+  // Search results follow the live list, so a removed find disappears from them too.
+  const matches = useMemo(() => {
+    if (!search) return [];
+    const byId = new Map(finds.map((f) => [f.id, f]));
+    return search.results.flatMap((r) => {
+      const find = byId.get(r.id);
+      return find ? [{ find, matched: r.matched }] : [];
+    });
+  }, [search, finds]);
+
   const categoryCount = (c: Category) => finds.filter((f) => f.category === c).length;
   const collectionCount = (id: string) => links.filter((l) => l.collection_id === id).length;
   const uncategorizedCount = categoryCount("Uncategorized");
   const allSources = new Set(finds.map((f) => f.source).filter(Boolean)).size;
 
   const activeCollection = view.type === "collection" ? collections.find((c) => c.id === view.id) : undefined;
-  const heading =
+  const viewHeading =
     view.type === "all" ? "All finds" : view.type === "category" ? view.value : (activeCollection?.name ?? "Collection");
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const subline =
     view.type === "all" && allSources > 0
       ? `${plural(finds.length, "piece")} saved from ${plural(allSources, "site")}`
       : `${plural(visible.length, "piece")} saved`;
+  const heading = search ? `${plural(matches.length, "find")} match` : viewHeading;
+  const headSubline = search
+    ? `Searched names, tags and categories across all ${search.searched} saved ${search.searched === 1 ? "piece" : "pieces"}.`
+    : subline;
 
   const selected = finds.find((f) => f.id === selectedId) ?? null;
   const showSourceChips = sourceCounts.length > 0;
 
   function choose(v: View) {
+    setSearch(null);
     setView(v);
     setSource(null);
     setRenaming(null);
@@ -172,7 +193,56 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
     }
     setAdding(null);
     setPasteValue("");
-    setNotice({ kind: "ok", text: `Saved “${find.name}”.` });
+    const savedText = `Saved “${find.name}”.`;
+    setNotice({ kind: "ok", text: savedText });
+    tagFind(find, savedText);
+  }
+
+  /** Asks the AI for a category and tags. The find is already saved, so a failure here loses nothing. */
+  async function tagFind(find: Find, savedText: string) {
+    const tellUser = (next: { kind: "ok" | "warn"; text: string }) =>
+      setNotice((n) => (n?.text === savedText ? next : n));
+    try {
+      const { data, error } = await supabase.functions.invoke("tag-product", { body: { find_id: find.id } });
+      if (error || !data?.ok) throw error ?? new Error(String(data?.reason ?? "no answer"));
+      const category = data.category as Category;
+      const tags = Array.isArray(data.tags) ? (data.tags as string[]) : [];
+      setFinds((prev) => prev.map((f) => (f.id === find.id ? { ...f, category, tags } : f)));
+      if (find.category === "Uncategorized" && category !== "Uncategorized") {
+        tellUser({ kind: "ok", text: `Saved “${find.name}” to ${category}.` });
+      }
+    } catch (err) {
+      console.error("Tagging failed:", err);
+      tellUser({
+        kind: "warn",
+        text: `Saved “${find.name}”. We couldn't suggest a category just now, so you can set it by hand.`,
+      });
+    }
+  }
+
+  /* ---------- AI search ---------- */
+  async function onAsk(ev: React.FormEvent) {
+    ev.preventDefault();
+    const query = askValue.trim();
+    if (!query || searching) return;
+    setSearching(true);
+    setNotice(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("search-finds", { body: { query } });
+      if (error || !data?.ok) throw error ?? new Error(String(data?.reason ?? "no answer"));
+      setSearch({ query, searched: Number(data.searched) || finds.length, results: data.results ?? [] });
+      setSource(null);
+    } catch (err) {
+      console.error("Search failed:", err);
+      setNotice({ kind: "warn", text: "We couldn't search right now. Check your connection and try again." });
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function clearSearch() {
+    setSearch(null);
+    setAskValue("");
   }
 
   async function updateCategory(findId: string, category: Category) {
@@ -355,7 +425,7 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
 
         <div className={styles.topRow}>
           <div>
-            {renaming !== null ? (
+            {renaming !== null && !search ? (
               <form onSubmit={renameCollection} className={styles.newCollectionForm} style={{ maxWidth: 420 }}>
                 <input
                   className={styles.input}
@@ -372,9 +442,15 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
               <h1 className="heading">{heading}</h1>
             )}
             <div className="divider" />
-            <p className="subline">{subline}</p>
+            <p className="subline">{headSubline}</p>
 
-            {activeCollection && renaming === null && (
+            {search && (
+              <div className={styles.headActions}>
+                <button type="button" className={styles.textBtn} onClick={clearSearch}>Clear search</button>
+              </div>
+            )}
+
+            {!search && activeCollection && renaming === null && (
               <div className={styles.headActions}>
                 {confirmDelete ? (
                   <>
@@ -392,7 +468,7 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
             )}
           </div>
 
-          {showSourceChips && (
+          {showSourceChips && !search && (
             <div className={`${styles.chips} ${styles.sourceChips}`} role="group" aria-label="Filter by site">
               <button type="button" className={`${styles.chip} ${source === null ? styles.chipActive : ""}`} onClick={() => setSource(null)}>
                 All sites
@@ -440,7 +516,24 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
 
         {!(finds.length === 0 && !loading && !loadError) && (
           <>
-            {pasteBar("paste-link", "Save find")}
+            <div className={styles.bars}>
+              {pasteBar("paste-link", "Save find")}
+              <form className={`${styles.pasteBar} ${styles.askBar}`} onSubmit={onAsk} noValidate>
+                <SparkleIcon />
+                <input
+                  className={styles.pasteInput}
+                  value={askValue}
+                  onChange={(e) => setAskValue(e.target.value)}
+                  placeholder="Ask: the brown vintage boots I saved"
+                  aria-label="Ask about your finds"
+                  maxLength={200}
+                  autoComplete="off"
+                />
+                <button type="submit" className="btn btn-primary" disabled={searching || !askValue.trim()}>
+                  {searching ? "Searching…" : "Ask"}
+                </button>
+              </form>
+            </div>
             {pasteError && <p className={styles.error} style={{ marginTop: -22, marginBottom: 22 }}>{pasteError}</p>}
           </>
         )}
@@ -459,13 +552,19 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
             {pasteError && <p className={styles.error}>{pasteError}</p>}
             <button type="button" className={styles.textBtn} onClick={() => setAdding({ url: "" })}>Or add one by hand</button>
           </div>
-        ) : visible.length === 0 ? (
+        ) : search && matches.length === 0 ? (
+          <div className={styles.noMatch} role="status">
+            <h2 className={styles.emptyTitle}>Nothing saved matches that yet</h2>
+            <p className="subline">Paste a new link above to save it, or try different words.</p>
+          </div>
+        ) : !search && visible.length === 0 ? (
           <p className="subline">Nothing here yet. Paste a link above to add a piece.</p>
         ) : (
           <div className={styles.grid}>
-            {visible.map((f) => (
-              <button key={f.id} type="button" className={styles.card} onClick={() => setSelectedId(f.id)} aria-label={`Open ${f.name}`}>
+            {(search ? matches : visible.map((find) => ({ find, matched: [] as string[] }))).map(({ find: f, matched }, index) => (
+              <button key={f.id} type="button" className={`${styles.card} ${search && index === 0 ? styles.cardBest : ""}`} onClick={() => setSelectedId(f.id)} aria-label={`Open ${f.name}`}>
                 <div className={styles.photo}>
+                  {search && index === 0 && <span className={styles.bestBadge}>Best match</span>}
                   {f.image_path && images[f.image_path] ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={images[f.image_path]} alt={f.name} loading="lazy" />
@@ -479,6 +578,13 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
                   <span className={styles.cardPrice}>{formatPrice(f.price, f.currency)}</span>
                   <span className={styles.cardCategory}>{f.category === "Uncategorized" ? "" : f.category}</span>
                 </div>
+                {matched.length > 0 && (
+                  <div className={styles.matchTags} aria-label="Matched">
+                    {matched.slice(0, 6).map((t) => (
+                      <span key={t} className={styles.matchTag}>{t}</span>
+                    ))}
+                  </div>
+                )}
               </button>
             ))}
           </div>
