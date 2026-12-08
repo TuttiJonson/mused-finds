@@ -91,7 +91,7 @@ Fallback stacks (so text never jumps or disappears while fonts load): Playfair �
 ## Screens and states
 
 - **Sign in:** tabs Sign in / Create account; name field only when creating an account (password ≥ 8 characters there); show/hide password; "Keep me signed in"; "Forgot password?" → reset form → "Check your inbox" message; field errors shown only after pressing the button. Success → `/boards`.
-- **My Finds board:** sidebar collections with counts (All finds, Clothing, Shoes, Bags, Accessories, Furniture, + New collection); clicking one filters the grid; "Sign out" at the bottom of the sidebar.
+- **My Finds board:** sidebar collections with counts (All finds, Clothing, Shoes, Bags, Accessories, Furniture, + New collection); a user's own subcategories sit indented under their category, same pill buttons, smaller text; clicking one filters the grid; "Sign out" at the bottom of the sidebar.
 - **Save a find:** paste link → "Reading the page…" skeleton → review (photo, name, price, AI-suggested collection the user can change) → save. Invalid link: red field + "That doesn't look like a link…". Page can't be read: amber notice, photo upload, name, price, save.
 - **AI search + detail:** results with a "Best match" badge and tags showing why each piece matched; a detail panel with the photo, price, source, collection, "Open on [site]" (opens the original link in a new tab with `rel="noopener noreferrer"`), "Move to collection", "Remove" (asks "Remove this find?" before deleting).
 - **AI search with no match:** "Nothing saved matches that yet" plus a prompt to paste a new link.

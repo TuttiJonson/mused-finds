@@ -40,6 +40,7 @@ There are no roles. Everyone has the same abilities; the curator is simply a use
 
 - **Find:** one saved product.
 - **Category:** one of five fixed values, assigned by AI and editable: Clothing, Shoes, Bags, Accessories, Furniture. Every find has exactly one.
+- **Subcategory:** a user-made label inside one of the five categories (for example Top, Pants or Sweater inside Clothing). A find has at most one, and only within its own category.
 - **Collection:** a user-made group of finds (for example "Spring drop"). A find can belong to zero or more collections. Collections can be shared.
 - **Board:** the page that displays finds as a grid, filtered by category, collection or source.
 - **Source:** the website a find came from, derived from the URL (Depop, Etsy, Vinted, and so on).
@@ -94,6 +95,14 @@ There are no roles. Everyone has the same abilities; the curator is simply a use
 ### 6.7 Responsive layout
 - FR-33 Desktop uses the wine sidebar and masonry grid. Phone (390px) uses the logo header, paste bar, chips, 2-column grid and bottom tab bar (Finds, Ask, + Save, Boards, Me). The same account and data work on both.
 
+### 6.8 Subcategories
+- FR-34 In a category's view, "Add subcategory" creates a subcategory inside that category (name up to 40 characters; the same name cannot be used twice in one category). Subcategories are private to the user.
+- FR-35 The sidebar nests each subcategory, with its count, under its category. Selecting one shows only those finds. The category's own count still includes them.
+- FR-36 The detail panel and the review step can set a find's subcategory from the subcategories of the find's current category. Changing a find's category clears its subcategory.
+- FR-37 The AI chooses a subcategory on save only from the user's own list for the find's category, and never invents one. A category the user chose by hand is never changed by the AI.
+- FR-38 Deleting a subcategory asks for confirmation and never deletes finds; they stay in their category.
+- FR-39 Search also matches subcategory names.
+
 ## 7. Extraction reality and fallback
 
 Extraction is best effort. Marketplaces such as Depop, Etsy and Vinted may block automated requests, and Instagram and Zara generally cannot be read.
@@ -110,7 +119,8 @@ All tables have Row Level Security on.
 | Table | Key fields |
 |---|---|
 | `profiles` | `id` (= auth user id), `name` |
-| `finds` | `id`, `user_id`, `url`, `url_normalized`, `source`, `name`, `price`, `currency`, `category`, `tags` (text[]), `image_path`, `created_at`. Unique on (`user_id`, `url_normalized`). |
+| `finds` | `id`, `user_id`, `url`, `url_normalized`, `source`, `name`, `price`, `currency`, `category`, `subcategory_id` (optional), `tags` (text[]), `image_path`, `created_at`. Unique on (`user_id`, `url_normalized`). |
+| `subcategories` | `id`, `user_id`, `category` (one of the five), `name`, `created_at`. Unique on (`user_id`, `category`, lowercase `name`). |
 | `collections` | `id`, `user_id`, `name`, `is_shared`, `share_token`, `created_at` |
 | `collection_finds` | `collection_id`, `find_id` (primary key on both) |
 
@@ -122,7 +132,7 @@ Storage: one private bucket for product images, with objects stored under `<user
 - The only exception is shared collections. A backend function reads a collection by `share_token`, checks `is_shared`, and returns only that collection's finds. Anonymous users have no direct table access.
 - Claude and page-fetching keys live as Supabase secrets, used only in Edge Functions, never in the browser.
 - The page-fetching function accepts only `http`/`https` URLs and refuses private or internal addresses (SSRF protection), with a timeout and size limit.
-- Pasted pages and AI output are treated as untrusted: text is escaped on render, and AI category output is validated against the five allowed values.
+- Pasted pages and AI output are treated as untrusted: text is escaped on render, and AI category output is validated against the five allowed values, and AI subcategory output against the user's own list.
 - Account passwords are handled only by Supabase Auth.
 
 ## 10. Technical approach
@@ -151,6 +161,7 @@ Storage: one private bucket for product images, with objects stored under `<user
 | T12 | Password reset | "Forgot password?" sends an email and the reset link lets the user set a new password. |
 | T13 | Privacy | User A cannot read, search or modify User B's finds, collections or images (checked directly against the API). |
 | T14 | Sharing | A shared collection opens without login and shows only that collection; turning sharing off makes the link stop working. |
+| T16 | Subcategories | A user can add Top and Pants inside Clothing, file a find into Top, and see it under Clothing > Top; deleting Top leaves the find in Clothing; User B cannot see or use User A's subcategories (checked directly against the API). |
 | T15 | User testing | The founder uses the live app and at least one change is made from her feedback. |
 
 ## 12. Milestones
@@ -183,4 +194,4 @@ Ideas that are not in v1. Add new ideas here before building anything.
 - Price-drop alerts.
 - Native mobile app.
 - Following other users or browsing public collections.
-- Custom categories: when none of the five fits, a user can add their own category. Needs a PRD change (categories are fixed at five), a database change (the `finds.category` check constraint and a per-user categories table with RLS), and AI category validation updated.
+- Custom top-level categories next to the five. Not chosen for now: subcategories (section 6.8) cover the need. Would need a change to the `finds.category` check constraint.
