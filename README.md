@@ -1,5 +1,7 @@
 # Mused Finds
 
+Live app: https://mused-finds.vercel.app/
+
 A Pinterest-style web app for saving products from any website, organized by AI into categories and collections. See [PROPOSAL.md](PROPOSAL.md), [PRD.md](PRD.md) and [DESIGN.md](DESIGN.md).
 
 ## Tests
@@ -29,9 +31,9 @@ Last run: not run yet · Commit tested: none yet
 
 The founder of MUSED 852 tests the live app. Each change made from her feedback is linked to the commit that made it.
 
-- Date: _not done yet_
+- Date: 2026-12-11
 - Tester: Eva, founder of MUSED 852
-- Live app: _link to be added after deploy_
+- Live app: https://mused-finds.vercel.app/
 
 | What she said or did | Change made | Commit |
 |---|---|---|
