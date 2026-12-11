@@ -23,7 +23,7 @@ export default async function BoardsPage() {
   return (
     <>
       <SessionGuard />
-      <BoardApp userId={userId} name={name} />
+      <BoardApp userId={userId} name={name} email={email} />
     </>
   );
 }

@@ -29,7 +29,7 @@ type SearchState = { query: string; searched: number; results: { id: string; mat
 
 const SOURCE_CHIPS_SHOWN = 4;
 
-export default function BoardApp({ userId, name }: { userId: string; name: string }) {
+export default function BoardApp({ userId, name, email }: { userId: string; name: string; email: string }) {
   const supabase = useMemo(() => createClient(), []);
 
   const [finds, setFinds] = useState<Find[]>([]);
@@ -760,7 +760,7 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
           <div className={styles.dialog} role="dialog" aria-modal="true" aria-label="Your account" style={{ position: "relative" }}>
             <button type="button" className={styles.close} onClick={() => setMeOpen(false)} aria-label="Close"><CloseIcon /></button>
             <h2 className="heading" style={{ fontSize: 32 }}>{name}</h2>
-            <p className="subline">Signed in on all devices</p>
+            <p className="subline">{email}</p>
             <form action={signOut} style={{ marginTop: 24 }}>
               <button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Sign out</button>
             </form>
