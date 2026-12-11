@@ -41,3 +41,11 @@ At least one row must be filled in and linked to a real commit for T15 to pass.
 
 ## Required Question
 
+**Pick one piece of AI output you did not accept as-is. What did it give you, what did you change, and how did you know it needed changing? Point at the commit.**
+
+The AI's first version of the account page for Eva did not do what she asked, so I did not keep it.
+
+- **What it gave me:** In commit [a5537d1](https://github.com/TuttiJonson/mused-finds/commit/a5537d1) the AI added the email to the "Your account" dialog. That part was right. But the dialog was only reachable from the Me tab on the phone layout. On desktop, the person icon next to her name in the sidebar was a plain `div` that did nothing when clicked. The dialog also still showed her name as the main heading and "Signed in on all devices" in the sidebar, with no greeting.
+- **What I changed:** In commit [4898d63](https://github.com/TuttiJonson/mused-finds/commit/4898d63) the sidebar chip became a real button that opens the dialog, and the dialog now has a "Welcome to Mused" heading with her name and email under it. I also rewrote the user test row in [9b2f07a](https://github.com/TuttiJonson/mused-finds/commit/9b2f07a) so it describes what the icon does on desktop and on phone.
+- **How I knew:** Eva asked for it in the user test. She said that tapping the person icon next to her name should open a simple page with her name and the email she signed up with. The AI's first version did not do that on the desktop sidebar, where she was using it. The first row of the User test table above records her request.
+
