@@ -15,3 +15,6 @@ supabase/functions/.env
 
 # os
 .DS_Store
+
+# TypeScript build cache
+*.tsbuildinfo
