@@ -486,13 +486,13 @@ export default function BoardApp({ userId, name, email }: { userId: string; name
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <div className={styles.userChip}>
+          <button type="button" className={styles.userChip} onClick={() => setMeOpen(true)} aria-label="Open your account">
             <div className={styles.avatar} aria-hidden="true">{name.charAt(0).toUpperCase()}</div>
             <div>
               <div className={styles.userName}>{name}</div>
               <div className={styles.userSub}>Signed in on all devices</div>
             </div>
-          </div>
+          </button>
           <form action={signOut}>
             <button type="submit" className={styles.signOut}>Sign out</button>
           </form>
@@ -759,7 +759,8 @@ export default function BoardApp({ userId, name, email }: { userId: string; name
         <div className={styles.overlay} onMouseDown={(e) => e.target === e.currentTarget && setMeOpen(false)}>
           <div className={styles.dialog} role="dialog" aria-modal="true" aria-label="Your account" style={{ position: "relative" }}>
             <button type="button" className={styles.close} onClick={() => setMeOpen(false)} aria-label="Close"><CloseIcon /></button>
-            <h2 className="heading" style={{ fontSize: 32 }}>{name}</h2>
+            <h2 className="heading" style={{ fontSize: 32 }}>Welcome to Mused</h2>
+            <p className="subline">{name}</p>
             <p className="subline">{email}</p>
             <form action={signOut} style={{ marginTop: 24 }}>
               <button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Sign out</button>
