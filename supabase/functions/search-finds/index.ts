@@ -89,11 +89,21 @@ Deno.serve(async (req) => {
   // Row Level Security means this only returns the caller's own finds.
   const { data: rows, error } = await supabase
     .from("finds")
-    .select("id, name, category, tags")
+    .select("id, name, category, subcategory_id, tags")
     .order("created_at", { ascending: false })
     .limit(MAX_FINDS);
   if (error) return json({ ok: false, reason: "server_error" }, 500);
-  const finds = (rows ?? []) as SearchableFind[];
+  const { data: subRows } = await supabase.from("subcategories").select("id, name");
+  const subNames = new Map((subRows ?? []).map((s: { id: string; name: string }) => [s.id, s.name]));
+  const finds: SearchableFind[] = (rows ?? []).map(
+    (r: { id: string; name: string; category: string; subcategory_id: string | null; tags: string[] }) => ({
+      id: r.id,
+      name: r.name,
+      category: r.category,
+      subcategory: r.subcategory_id ? (subNames.get(r.subcategory_id) ?? null) : null,
+      tags: r.tags,
+    }),
+  );
 
   const typed = queryWords(query);
   let related: string[] = [];

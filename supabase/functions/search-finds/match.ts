@@ -4,6 +4,8 @@ export type SearchableFind = {
   id: string;
   name: string;
   category: string;
+  /** The person's own subcategory name, if the find has one. */
+  subcategory?: string | null;
   tags: string[];
 };
 
@@ -83,6 +85,14 @@ export function matchFinds(
     if (find.category !== "Uncategorized") {
       const points = Math.max(weight(categoryWord, 2, 1), category && category === find.category ? 1 : 0);
       if (points > 0) score += points;
+    }
+
+    for (const w of new Set(find.subcategory ? words(find.subcategory) : [])) {
+      const points = weight(w, 2, 1);
+      if (points > 0) {
+        score += points;
+        if (!matched.some((m) => words(m).includes(w))) matched.push(w);
+      }
     }
 
     if (score >= MIN_SCORE) results.push({ id: find.id, score, matched });

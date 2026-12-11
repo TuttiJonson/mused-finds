@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { parseUrl, normalizeUrl, sourceFromUrl } from "@/lib/source";
-import { CATEGORIES, CURRENCIES, FIND_COLUMNS, type Category, type Collection, type Find } from "@/lib/types";
+import { CATEGORIES, CURRENCIES, FIND_COLUMNS, type Category, type Collection, type Find, type Subcategory } from "@/lib/types";
 import { AlertIcon, CheckIcon } from "./icons";
 import styles from "./board.module.css";
 
@@ -13,6 +13,7 @@ type Props = {
   userId: string;
   initialUrl: string;
   collections: Collection[];
+  subcategories: Subcategory[];
   finds: Find[];
   defaultCollectionId: string | null;
   onSaved: (find: Find, collectionIds: string[]) => void;
@@ -33,6 +34,7 @@ export default function AddFindDialog({
   userId,
   initialUrl,
   collections,
+  subcategories,
   finds,
   defaultCollectionId,
   onSaved,
@@ -46,6 +48,7 @@ export default function AddFindDialog({
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [category, setCategory] = useState<Category>("Uncategorized");
+  const [subcategoryId, setSubcategoryId] = useState("");
   const [collectionIds, setCollectionIds] = useState<string[]>(defaultCollectionId ? [defaultCollectionId] : []);
 
   const [file, setFile] = useState<File | null>(null);
@@ -236,6 +239,7 @@ export default function AddFindDialog({
           price: priceValue,
           currency: priceValue === null ? null : currency,
           category,
+          subcategory_id: subcategoryId || null,
           image_path: imagePath,
         })
         .select(FIND_COLUMNS)
@@ -277,6 +281,7 @@ export default function AddFindDialog({
     }
   }
 
+  const categorySubs = subcategories.filter((s) => s.category === category);
   const preview = filePreview ?? fetchedPreview;
   const busy = saving || fetching;
   const saveLabel = category === "Uncategorized" ? "Save find" : `Save to ${category}`;
@@ -415,7 +420,15 @@ export default function AddFindDialog({
             <div className={styles.step}>3 · Where it belongs</div>
             <div className={styles.field}>
               <label className={styles.label} htmlFor="find-category">Category</label>
-              <select id="find-category" className={styles.select} value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+              <select
+                id="find-category"
+                className={styles.select}
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value as Category);
+                  setSubcategoryId("");
+                }}
+              >
                 <option value="Uncategorized">Uncategorized</option>
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -427,6 +440,18 @@ export default function AddFindDialog({
                 </p>
               )}
             </div>
+
+            {categorySubs.length > 0 && (
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="find-subcategory">Subcategory</label>
+                <select id="find-subcategory" className={styles.select} value={subcategoryId} onChange={(e) => setSubcategoryId(e.target.value)}>
+                  <option value="">None</option>
+                  {categorySubs.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {collections.length > 0 && (
               <div className={styles.field}>

@@ -47,6 +47,7 @@
   cursor: pointer;
 }
 .navBtn:hover { background: rgba(251, 245, 227, 0.1); }
+.navBtnNested { padding-left: 30px; min-height: 36px; font-size: 14px; }
 .navBtnActive { background: var(--cream); color: var(--wine); }
 .navBtnActive:hover { background: var(--cream); }
 .navCount { font-size: 13px; opacity: 0.8; }
@@ -80,7 +81,7 @@
   cursor: pointer;
 }
 .sidebarFooter { margin-top: auto; padding-top: 28px; }
-.userChip { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.userChip { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .avatar {
   width: 38px;
   height: 38px;

@@ -6,10 +6,12 @@ import { formatPrice, normalizeUrl, parseUrl } from "@/lib/source";
 import {
   CATEGORIES,
   FIND_COLUMNS,
+  MAX_SUBCATEGORY_NAME,
   type Category,
   type Collection,
   type Find,
   type Link,
+  type Subcategory,
 } from "@/lib/types";
 import { signOut } from "./actions";
 import AddFindDialog from "./add-find-dialog";
@@ -17,17 +19,23 @@ import DetailPanel from "./detail-panel";
 import { AlertIcon, CheckIcon, CloseIcon, GridIcon, LinkIcon, PlusIcon, SparkleIcon, UserIcon } from "./icons";
 import styles from "./board.module.css";
 
-type View = { type: "all" } | { type: "category"; value: Category } | { type: "collection"; id: string };
+type View =
+  | { type: "all" }
+  | { type: "category"; value: Category }
+  | { type: "subcategory"; id: string }
+  | { type: "collection"; id: string };
 
 type SearchState = { query: string; searched: number; results: { id: string; matched: string[] }[] };
 
 const SOURCE_CHIPS_SHOWN = 4;
 
-export default function BoardApp({ userId, name }: { userId: string; name: string }) {
+export default function BoardApp({ userId, name, email }: { userId: string; name: string; email: string }) {
   const supabase = useMemo(() => createClient(), []);
 
   const [finds, setFinds] = useState<Find[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
+  const [newSub, setNewSub] = useState<string | null>(null);
   const [links, setLinks] = useState<Link[]>([]);
   const [images, setImages] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -69,12 +77,13 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
-    const [f, c, l] = await Promise.all([
+    const [f, c, l, s] = await Promise.all([
       supabase.from("finds").select(FIND_COLUMNS).order("created_at", { ascending: false }),
       supabase.from("collections").select("id, name, is_shared").order("created_at"),
       supabase.from("collection_finds").select("collection_id, find_id"),
+      supabase.from("subcategories").select("id, category, name").order("name"),
     ]);
-    if (f.error || c.error || l.error) {
+    if (f.error || c.error || l.error || s.error) {
       setLoadError(true);
       setLoading(false);
       return;
@@ -83,6 +92,7 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
     setFinds(loaded);
     setCollections(c.data as Collection[]);
     setLinks(l.data as Link[]);
+    setSubcategories(s.data as Subcategory[]);
     const signed = await signPaths(loaded.map((x) => x.image_path).filter((p): p is string => !!p));
     setImages(signed);
     setLoading(false);
@@ -100,6 +110,7 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
 
   const inView = useMemo(() => {
     if (view.type === "category") return finds.filter((f) => f.category === view.value);
+    if (view.type === "subcategory") return finds.filter((f) => f.subcategory_id === view.id);
     if (view.type === "collection") {
       const ids = new Set(links.filter((l) => l.collection_id === view.id).map((l) => l.find_id));
       return finds.filter((f) => ids.has(f.id));
@@ -131,13 +142,23 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
   const allSources = new Set(finds.map((f) => f.source).filter(Boolean)).size;
 
   const activeCollection = view.type === "collection" ? collections.find((c) => c.id === view.id) : undefined;
+  const activeSub = view.type === "subcategory" ? subcategories.find((s) => s.id === view.id) : undefined;
+  const subCount = (id: string) => finds.filter((f) => f.subcategory_id === id).length;
   const viewHeading =
-    view.type === "all" ? "All finds" : view.type === "category" ? view.value : (activeCollection?.name ?? "Collection");
+    view.type === "all"
+      ? "All finds"
+      : view.type === "category"
+        ? view.value
+        : view.type === "subcategory"
+          ? (activeSub?.name ?? "Subcategory")
+          : (activeCollection?.name ?? "Collection");
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const subline =
     view.type === "all" && allSources > 0
       ? `${plural(finds.length, "piece")} saved from ${plural(allSources, "site")}`
-      : `${plural(visible.length, "piece")} saved`;
+      : view.type === "subcategory" && activeSub
+        ? `${plural(visible.length, "piece")} saved in ${activeSub.category}`
+        : `${plural(visible.length, "piece")} saved`;
   const heading = search ? `${plural(matches.length, "find")} match` : viewHeading;
   const headSubline = search
     ? `Searched names, tags and categories across all ${search.searched} saved ${search.searched === 1 ? "piece" : "pieces"}.`
@@ -151,6 +172,7 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
     setView(v);
     setSource(null);
     setRenaming(null);
+    setNewSub(null);
     setConfirmDelete(false);
   }
 
@@ -207,7 +229,8 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
       if (error || !data?.ok) throw error ?? new Error(String(data?.reason ?? "no answer"));
       const category = data.category as Category;
       const tags = Array.isArray(data.tags) ? (data.tags as string[]) : [];
-      setFinds((prev) => prev.map((f) => (f.id === find.id ? { ...f, category, tags } : f)));
+      const subcategory_id = typeof data.subcategory_id === "string" ? data.subcategory_id : null;
+      setFinds((prev) => prev.map((f) => (f.id === find.id ? { ...f, category, tags, subcategory_id } : f)));
       if (find.category === "Uncategorized" && category !== "Uncategorized") {
         tellUser({ kind: "ok", text: `Saved “${find.name}” to ${category}.` });
       }
@@ -246,9 +269,63 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
   }
 
   async function updateCategory(findId: string, category: Category) {
-    const { error } = await supabase.from("finds").update({ category }).eq("id", findId);
+    // A subcategory only belongs to one category, so changing the category clears it.
+    const { error } = await supabase.from("finds").update({ category, subcategory_id: null }).eq("id", findId);
     if (error) throw error;
-    setFinds((prev) => prev.map((f) => (f.id === findId ? { ...f, category } : f)));
+    setFinds((prev) => prev.map((f) => (f.id === findId ? { ...f, category, subcategory_id: null } : f)));
+  }
+
+  async function updateSubcategory(findId: string, subcategoryId: string | null) {
+    const { error } = await supabase.from("finds").update({ subcategory_id: subcategoryId }).eq("id", findId);
+    if (error) throw error;
+    setFinds((prev) => prev.map((f) => (f.id === findId ? { ...f, subcategory_id: subcategoryId } : f)));
+  }
+
+  /** Makes a subcategory, or returns the one that already has that name in the category. */
+  async function ensureSubcategory(category: Category, rawName: string): Promise<Subcategory> {
+    const name = rawName.trim().slice(0, MAX_SUBCATEGORY_NAME);
+    const existing = subcategories.find((s) => s.category === category && s.name.toLowerCase() === name.toLowerCase());
+    if (existing) return existing;
+    const { data, error } = await supabase
+      .from("subcategories")
+      .insert({ user_id: userId, category, name })
+      .select("id, category, name")
+      .single();
+    if (error || !data) throw error ?? new Error("No answer");
+    const created = data as Subcategory;
+    setSubcategories((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    return created;
+  }
+
+  async function addSubcategoryToFind(find: Find, name: string) {
+    const sub = await ensureSubcategory(find.category, name);
+    await updateSubcategory(find.id, sub.id);
+  }
+
+  async function createSubcategory(ev: React.FormEvent) {
+    ev.preventDefault();
+    const value = (newSub ?? "").trim();
+    if (!value || view.type !== "category" || view.value === "Uncategorized") return;
+    try {
+      const sub = await ensureSubcategory(view.value, value);
+      choose({ type: "subcategory", id: sub.id });
+    } catch (err) {
+      console.error("Create subcategory failed:", err);
+      setNotice({ kind: "warn", text: "We couldn't create that subcategory. Try again." });
+    }
+  }
+
+  async function deleteSubcategory() {
+    if (!activeSub) return;
+    const { error } = await supabase.from("subcategories").delete().eq("id", activeSub.id);
+    if (error) {
+      setNotice({ kind: "warn", text: "We couldn't delete that subcategory. Try again." });
+      return;
+    }
+    setSubcategories((prev) => prev.filter((s) => s.id !== activeSub.id));
+    setFinds((prev) => prev.map((f) => (f.subcategory_id === activeSub.id ? { ...f, subcategory_id: null } : f)));
+    choose({ type: "category", value: activeSub.category });
+    setNotice({ kind: "ok", text: `Subcategory deleted. Your finds are still saved in ${activeSub.category}.` });
   }
 
   async function toggleCollection(findId: string, collectionId: string, on: boolean) {
@@ -328,13 +405,14 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
     v.type === view.type &&
     (v.type === "all" ||
       (v.type === "category" && view.type === "category" && v.value === view.value) ||
+      (v.type === "subcategory" && view.type === "subcategory" && v.id === view.id) ||
       (v.type === "collection" && view.type === "collection" && v.id === view.id));
 
-  const navItem = (key: string, v: View, label: string, count: number) => (
+  const navItem = (key: string, v: View, label: string, count: number, nested = false) => (
     <li key={key}>
       <button
         type="button"
-        className={`${styles.navBtn} ${isActive(v) ? styles.navBtnActive : ""}`}
+        className={`${styles.navBtn} ${isActive(v) ? styles.navBtnActive : ""} ${nested ? styles.navBtnNested : ""}`}
         onClick={() => choose(v)}
         aria-current={isActive(v) ? "page" : undefined}
       >
@@ -373,7 +451,12 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
           <div className={styles.navLabel}>Finds</div>
           <ul className={styles.nav}>
             {navItem("all", { type: "all" }, "All finds", finds.length)}
-            {CATEGORIES.map((c) => navItem(c, { type: "category", value: c }, c, categoryCount(c)))}
+            {CATEGORIES.flatMap((c) => [
+              navItem(c, { type: "category", value: c }, c, categoryCount(c)),
+              ...subcategories
+                .filter((s) => s.category === c)
+                .map((s) => navItem(s.id, { type: "subcategory", id: s.id }, s.name, subCount(s.id), true)),
+            ])}
             {uncategorizedCount > 0 &&
               navItem("uncat", { type: "category", value: "Uncategorized" }, "Uncategorized", uncategorizedCount)}
           </ul>
@@ -403,13 +486,13 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <div className={styles.userChip}>
+          <button type="button" className={styles.userChip} onClick={() => setMeOpen(true)} aria-label="Open your account">
             <div className={styles.avatar} aria-hidden="true">{name.charAt(0).toUpperCase()}</div>
             <div>
               <div className={styles.userName}>{name}</div>
               <div className={styles.userSub}>Signed in on all devices</div>
             </div>
-          </div>
+          </button>
           <form action={signOut}>
             <button type="submit" className={styles.signOut}>Sign out</button>
           </form>
@@ -447,6 +530,42 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
             {search && (
               <div className={styles.headActions}>
                 <button type="button" className={styles.textBtn} onClick={clearSearch}>Clear search</button>
+              </div>
+            )}
+
+            {!search && view.type === "category" && view.value !== "Uncategorized" && (
+              <div className={styles.headActions}>
+                {newSub === null ? (
+                  <button type="button" className={styles.textBtn} onClick={() => setNewSub("")}>Add subcategory</button>
+                ) : (
+                  <form onSubmit={createSubcategory} className={styles.newCollectionForm} style={{ maxWidth: 420 }}>
+                    <input
+                      className={styles.input}
+                      value={newSub}
+                      onChange={(e) => setNewSub(e.target.value)}
+                      placeholder={`Name, like ${view.value === "Clothing" ? "Top" : "Vintage"}`}
+                      aria-label={`New ${view.value} subcategory name`}
+                      maxLength={MAX_SUBCATEGORY_NAME}
+                      autoFocus
+                    />
+                    <button type="submit" className="btn btn-primary" style={{ height: 48, padding: "0 20px" }}>Add</button>
+                    <button type="button" className="btn btn-secondary" style={{ height: 48, padding: "0 20px" }} onClick={() => setNewSub(null)}>Cancel</button>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {!search && activeSub && (
+              <div className={styles.headActions}>
+                {confirmDelete ? (
+                  <>
+                    <span style={{ alignSelf: "center", fontSize: 14 }}>Delete this subcategory? Your finds stay saved.</span>
+                    <button type="button" className={`${styles.textBtn} ${styles.textBtnDanger}`} onClick={deleteSubcategory}>Yes, delete</button>
+                    <button type="button" className={styles.textBtn} onClick={() => setConfirmDelete(false)}>Keep it</button>
+                  </>
+                ) : (
+                  <button type="button" className={`${styles.textBtn} ${styles.textBtnDanger}`} onClick={() => setConfirmDelete(true)}>Delete subcategory</button>
+                )}
               </div>
             )}
 
@@ -610,6 +729,7 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
           userId={userId}
           initialUrl={adding.url}
           collections={collections}
+          subcategories={subcategories}
           finds={finds}
           defaultCollectionId={view.type === "collection" ? view.id : null}
           onSaved={onSaved}
@@ -624,9 +744,12 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
           find={selected}
           imageUrl={selected.image_path ? images[selected.image_path] : undefined}
           collections={collections}
+          subcategories={subcategories.filter((s) => s.category === selected.category)}
           memberOf={memberOf(selected.id)}
           onClose={() => setSelectedId(null)}
           onCategory={(c) => updateCategory(selected.id, c)}
+          onSubcategory={(id) => updateSubcategory(selected.id, id)}
+          onAddSubcategory={(name) => addSubcategoryToFind(selected, name)}
           onToggleCollection={(cid, on) => toggleCollection(selected.id, cid, on)}
           onRemove={() => removeFind(selected)}
         />
@@ -636,8 +759,9 @@ export default function BoardApp({ userId, name }: { userId: string; name: strin
         <div className={styles.overlay} onMouseDown={(e) => e.target === e.currentTarget && setMeOpen(false)}>
           <div className={styles.dialog} role="dialog" aria-modal="true" aria-label="Your account" style={{ position: "relative" }}>
             <button type="button" className={styles.close} onClick={() => setMeOpen(false)} aria-label="Close"><CloseIcon /></button>
-            <h2 className="heading" style={{ fontSize: 32 }}>{name}</h2>
-            <p className="subline">Signed in on all devices</p>
+            <h2 className="heading" style={{ fontSize: 32 }}>Welcome to Mused</h2>
+            <p className="subline">{name}</p>
+            <p className="subline">{email}</p>
             <form action={signOut} style={{ marginTop: 24 }}>
               <button type="submit" className="btn btn-primary" style={{ width: "100%" }}>Sign out</button>
             </form>
