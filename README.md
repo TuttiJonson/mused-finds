@@ -30,11 +30,12 @@ Last run: not run yet · Commit tested: none yet
 The founder of MUSED 852 tests the live app. Each change made from her feedback is linked to the commit that made it.
 
 - Date: _not done yet_
-- Tester: _founder of MUSED 852_
+- Tester: Eva, founder of MUSED 852
 - Live app: _link to be added after deploy_
 
 | What she said or did | Change made | Commit |
 |---|---|---|
+| Eva (MUSED founder) asked that tapping the person icon (Me) opens a simple page of hers showing just her name and the email she signed up with. | The Me dialog now shows her name and account email, with a Sign out button. | a5537d1 |
 | _Add feedback here_ | _What changed_ | _link to commit_ |
 
 At least one row must be filled in and linked to a real commit for T15 to pass.
