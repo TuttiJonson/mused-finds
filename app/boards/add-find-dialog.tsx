@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { parseUrl, normalizeUrl, sourceFromUrl } from "@/lib/source";
-import { CATEGORIES, CURRENCIES, FIND_COLUMNS, type Category, type Collection, type Find, type Subcategory } from "@/lib/types";
+import { CATEGORIES, CURRENCIES, FIND_COLUMNS, MAX_NOTE, type Category, type Collection, type Find, type Subcategory } from "@/lib/types";
 import { AlertIcon, CheckIcon } from "./icons";
 import styles from "./board.module.css";
 
@@ -46,6 +46,7 @@ export default function AddFindDialog({
   const [url, setUrl] = useState(initialUrl);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
+  const [findNote, setFindNote] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [category, setCategory] = useState<Category>("Uncategorized");
   const [subcategoryId, setSubcategoryId] = useState("");
@@ -241,6 +242,7 @@ export default function AddFindDialog({
           category,
           subcategory_id: subcategoryId || null,
           image_path: imagePath,
+          note: findNote.trim() || null,
         })
         .select(FIND_COLUMNS)
         .single();
@@ -439,6 +441,19 @@ export default function AddFindDialog({
                   Leave this and we&apos;ll suggest a category and tags after you save.
                 </p>
               )}
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="find-note">Note (optional)</label>
+              <textarea
+                id="find-note"
+                className={styles.textarea}
+                value={findNote}
+                onChange={(e) => setFindNote(e.target.value)}
+                maxLength={MAX_NOTE}
+                rows={3}
+                placeholder="Anything to remember about this piece"
+              />
             </div>
 
             {categorySubs.length > 0 && (

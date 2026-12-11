@@ -275,6 +275,18 @@ export default function BoardApp({ userId, name, email }: { userId: string; name
     setFinds((prev) => prev.map((f) => (f.id === findId ? { ...f, category, subcategory_id: null } : f)));
   }
 
+  async function updateDetails(findId: string, patch: { name: string; price: number | null; currency: string | null }) {
+    const { error } = await supabase.from("finds").update(patch).eq("id", findId);
+    if (error) throw error;
+    setFinds((prev) => prev.map((f) => (f.id === findId ? { ...f, ...patch } : f)));
+  }
+
+  async function updateNote(findId: string, note: string | null) {
+    const { error } = await supabase.from("finds").update({ note }).eq("id", findId);
+    if (error) throw error;
+    setFinds((prev) => prev.map((f) => (f.id === findId ? { ...f, note } : f)));
+  }
+
   async function updateSubcategory(findId: string, subcategoryId: string | null) {
     const { error } = await supabase.from("finds").update({ subcategory_id: subcategoryId }).eq("id", findId);
     if (error) throw error;
@@ -747,6 +759,8 @@ export default function BoardApp({ userId, name, email }: { userId: string; name
           subcategories={subcategories.filter((s) => s.category === selected.category)}
           memberOf={memberOf(selected.id)}
           onClose={() => setSelectedId(null)}
+          onDetails={(patch) => updateDetails(selected.id, patch)}
+          onNote={(note) => updateNote(selected.id, note)}
           onCategory={(c) => updateCategory(selected.id, c)}
           onSubcategory={(id) => updateSubcategory(selected.id, id)}
           onAddSubcategory={(name) => addSubcategoryToFind(selected, name)}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatPrice } from "@/lib/source";
-import { CATEGORIES, MAX_SUBCATEGORY_NAME, type Category, type Collection, type Find, type Subcategory } from "@/lib/types";
+import { CATEGORIES, CURRENCIES, MAX_NOTE, MAX_SUBCATEGORY_NAME, type Category, type Collection, type Find, type Subcategory } from "@/lib/types";
 import { CloseIcon } from "./icons";
 import styles from "./board.module.css";
 
@@ -14,6 +14,8 @@ type Props = {
   subcategories: Subcategory[];
   memberOf: string[];
   onClose: () => void;
+  onDetails: (patch: { name: string; price: number | null; currency: string | null }) => Promise<void>;
+  onNote: (note: string | null) => Promise<void>;
   onCategory: (category: Category) => Promise<void>;
   onSubcategory: (subcategoryId: string | null) => Promise<void>;
   onAddSubcategory: (name: string) => Promise<void>;
@@ -28,6 +30,8 @@ export default function DetailPanel({
   subcategories,
   memberOf,
   onClose,
+  onDetails,
+  onNote,
   onCategory,
   onSubcategory,
   onAddSubcategory,
@@ -36,6 +40,12 @@ export default function DetailPanel({
 }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [newSub, setNewSub] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [nameDraft, setNameDraft] = useState(find.name);
+  const [priceDraft, setPriceDraft] = useState(find.price === null ? "" : String(find.price));
+  const [currencyDraft, setCurrencyDraft] = useState(find.currency ?? "USD");
+  const [fieldError, setFieldError] = useState<{ name?: string; price?: string }>({});
+  const [noteDraft, setNoteDraft] = useState(find.note ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -57,6 +67,29 @@ export default function DetailPanel({
     }
   }
 
+  const currencyOptions = CURRENCIES.some((c) => c.code === currencyDraft)
+    ? CURRENCIES
+    : [...CURRENCIES, { code: currencyDraft, label: currencyDraft }];
+
+  function saveDetails(e: React.FormEvent) {
+    e.preventDefault();
+    const next: { name?: string; price?: string } = {};
+    if (!nameDraft.trim()) next.name = "Please give this find a name.";
+    let priceValue: number | null = null;
+    if (priceDraft.trim()) {
+      priceValue = Number(priceDraft.replace(/,/g, ""));
+      if (!Number.isFinite(priceValue) || priceValue < 0) next.price = "Enter the price as a number, like 48 or 48.50.";
+    }
+    setFieldError(next);
+    if (next.name || next.price) return;
+    run(async () => {
+      await onDetails({ name: nameDraft.trim(), price: priceValue, currency: priceValue === null ? null : currencyDraft });
+      setEditing(false);
+    });
+  }
+
+  const noteChanged = noteDraft.trim() !== (find.note ?? "");
+
   const price = formatPrice(find.price, find.currency);
   const sourceName = find.source ?? "Added by hand";
 
@@ -76,10 +109,68 @@ export default function DetailPanel({
           )}
         </div>
 
-        <h2 className={styles.panelName}>{find.name}</h2>
-        <p className={styles.facts}>
-          {[price, sourceName].filter(Boolean).join(" · ")}
-        </p>
+        {editing ? (
+          <form onSubmit={saveDetails} noValidate style={{ marginTop: 8 }}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="edit-name">Name</label>
+              <input
+                id="edit-name"
+                className={`${styles.input} ${fieldError.name ? styles.inputError : ""}`}
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                aria-invalid={!!fieldError.name}
+              />
+              {fieldError.name && <p className={styles.error}>{fieldError.name}</p>}
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="edit-price">Price</label>
+              <div className={styles.priceRow}>
+                <input
+                  id="edit-price"
+                  className={`${styles.input} ${fieldError.price ? styles.inputError : ""}`}
+                  value={priceDraft}
+                  onChange={(e) => setPriceDraft(e.target.value)}
+                  inputMode="decimal"
+                  placeholder="48.00"
+                  aria-invalid={!!fieldError.price}
+                />
+                <select className={styles.select} value={currencyDraft} onChange={(e) => setCurrencyDraft(e.target.value)} aria-label="Currency">
+                  {currencyOptions.map((c) => (
+                    <option key={c.code} value={c.code}>{c.label}</option>
+                  ))}
+                </select>
+              </div>
+              {fieldError.price && <p className={styles.error}>{fieldError.price}</p>}
+            </div>
+            <div className={styles.actions} style={{ marginTop: 0 }}>
+              <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={() => {
+                  setEditing(false);
+                  setFieldError({});
+                  setNameDraft(find.name);
+                  setPriceDraft(find.price === null ? "" : String(find.price));
+                  setCurrencyDraft(find.currency ?? "USD");
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <h2 className={styles.panelName}>{find.name}</h2>
+            <p className={styles.facts}>
+              {[price, sourceName].filter(Boolean).join(" · ")}
+            </p>
+            <button type="button" className={styles.textBtn} style={{ marginBottom: 14 }} onClick={() => setEditing(true)}>
+              Edit name and price
+            </button>
+          </>
+        )}
 
         {find.tags.length > 0 && (
           <p className={styles.facts}>{find.tags.join(" · ")}</p>
@@ -101,6 +192,28 @@ export default function DetailPanel({
           >
             Open on {sourceName}
           </a>
+        )}
+
+        <div className={styles.sectionLabel}>Note</div>
+        <textarea
+          className={styles.textarea}
+          value={noteDraft}
+          onChange={(e) => setNoteDraft(e.target.value)}
+          maxLength={MAX_NOTE}
+          rows={3}
+          aria-label="Note about this piece"
+          placeholder="Add a note about this piece"
+        />
+        {noteChanged && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ marginTop: 10 }}
+            disabled={busy}
+            onClick={() => run(() => onNote(noteDraft.trim() || null))}
+          >
+            {busy ? "Saving…" : "Save note"}
+          </button>
         )}
 
         <div className={styles.sectionLabel}>Category</div>

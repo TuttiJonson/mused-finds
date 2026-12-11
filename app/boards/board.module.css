@@ -19,7 +19,7 @@
   border: 1px solid rgba(251, 245, 227, 0.55);
   pointer-events: none;
 }
-.sidebarLogo { width: 148px; height: auto; display: block; margin-bottom: 28px; }
+.sidebarLogo { width: 148px; height: auto; display: block; margin: 0 auto 28px; }
 .navLabel {
   font-family: var(--font-oswald), Impact, sans-serif;
   font-weight: 500;
@@ -356,6 +356,16 @@
   background: var(--field);
   color: var(--ink);
   font: inherit;
+}
+.textarea {
+  width: 100%;
+  padding: 14px 20px;
+  border-radius: 24px;
+  border: 1.5px solid var(--border);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
 }
 .select {
   appearance: none;
