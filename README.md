@@ -38,6 +38,8 @@ The founder of MUSED 852 tests the live app. Each change made from her feedback 
 | What she said or did | Change made | Commit |
 |---|---|---|
 | Eva (MUSED founder) asked that tapping the person icon next to her name opens a simple page of hers showing just her name and the email she signed up with. | The icon (sidebar circle on desktop, Me tab on phone) opens a "Welcome to Mused" dialog with her name and account email, plus a Sign out button. | a5537d1, 4898d63 |
+| Eva (MUSED founder), second test: the MUSED 852 logo in the sidebar column doesn't look centered. She finds it a bit off and wants it moved. | The logo is now centered in the sidebar. | 5fd8614 |
+| Eva (MUSED founder), second test: when you click on a piece, she wants to be able to edit its name and price and add a note about the piece. | The detail panel can edit the name and price and add a note, and the Save a find dialog has a Note field. Needs migration `0004_find_notes.sql`. | 5fd8614 |
 | _Add feedback here_ | _What changed_ | _link to commit_ |
 
 At least one row must be filled in and linked to a real commit for T15 to pass.
